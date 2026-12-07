@@ -21,3 +21,13 @@ export const JOB_TIMEOUT_MS = 300000
 
 export const MAX_RETRIES = 3
 export const RETRY_DELAY_MS = 1000
+
+export const KURIER_APP_URLS: Record<KurierNetwork, string> = {
+  testnet: 'https://testnet.kurier.xyz',
+  mainnet: 'https://kurier.xyz'
+}
+
+export const ZKVERIFY_EXPLORER_URLS: Record<KurierNetwork, string> = {
+  testnet: 'https://zkverify-testnet.subscan.io',
+  mainnet: 'https://zkverify.subscan.io'
+}
