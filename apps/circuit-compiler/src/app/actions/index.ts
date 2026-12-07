@@ -4,7 +4,7 @@ import { ActionPayloadTypes, AppState, ICircuitAppContext } from "../types"
 import { GROTH16_VERIFIER, PLONK_VERIFIER } from './constant'
 import { extractNameFromKey, extractParentFromKey } from '@remix-ui/helper'
 import { trackMatomoEvent } from '@remix-api'
-import { ZkVerifyService, KurierNetwork, ProofType } from '@remix-project/remix-zkverify-core'
+import { ZkVerifyService, KurierNetwork, ProofType, getKurierJobsUrl, getZkVerifyExtrinsicUrl } from '@remix-project/remix-zkverify-core'
 
 export const compileCircuit = async (plugin: CircomPluginClient, appState: AppState) => {
   try {
@@ -267,7 +267,7 @@ export const verifyProofWithKurier = async (plugin: CircomPluginClient, appState
     if (result.success) {
       dispatch({ type: 'SET_ZKVERIFY_STATUS', payload: 'verified' })
       dispatch({ type: 'SET_ZKVERIFY_ATTESTATION', payload: result.jobId })
-      plugin.call('terminal', 'log', { type: 'info', value: `Proof verified on zkVerify! Job ID: ${result.jobId}` })
+      logZkVerifyResult(plugin, network, result.jobId, result.transactionHash)
 
       const attestationPath = `${extractParentFromKey(appState.filePath)}/${proofDir}/zk/build/zkverify_attestation.json`
 
@@ -290,4 +290,17 @@ export const verifyProofWithKurier = async (plugin: CircomPluginClient, appState
     trackMatomoEvent(plugin, { category: 'circuit-compiler', action: 'zkverify', name: 'verifyProof.error', value: e.message, isClick: true })
     console.error(e)
   }
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+const logZkVerifyResult = (plugin: CircomPluginClient, network: KurierNetwork, jobId: string, txHash?: string) => {
+  const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`
+  const extrinsicUrl = getZkVerifyExtrinsicUrl(network, txHash)
+  const txLink = extrinsicUrl ? ` &nbsp;${link(extrinsicUrl, 'View transaction')}` : ''
+
+  // @ts-ignore
+  plugin.call('terminal', 'logHtml', {
+    value: `<span>Proof verified on zkVerify! Job ID: ${link(getKurierJobsUrl(network), escapeHtml(jobId))}${txLink}</span>`
+  })
 }
